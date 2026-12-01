@@ -14,7 +14,7 @@ A native iOS personal health analytics app. It helps people understand **how the
 4. **Analytical vocabulary.** Baselines, rolling averages, trends, distributions, period-over-period comparison. Prefer a defensible statistic over a reassuring one.
 5. **Respect missing data.** A day with no samples is not a zero. Gaps are shown as gaps.
 6. **Zero manual entry.** Features must work from data the device already collects.
-7. **Local-first.** Data stays on device. No accounts, no backend, no telemetry, no third-party SDKs — ever.
+7. **Local-first.** Data stays on device. No accounts, no backend, no telemetry, no third-party SDKs for now.
 
 ## Design principles
 
