@@ -16,6 +16,15 @@ Early prototype. The current focus is a single metric — **daily step count** �
 - **Native by default.** SwiftUI, Swift Charts, HealthKit, Swift Concurrency. No third-party dependencies.
 - **Zero manual entry.** Value comes from data the device already collects.
 
+## Missing observations
+
+A day the device never measured is not a day of zero steps, and the two are kept distinct everywhere:
+
+- Unrecorded days are absent from the observation series; a recorded zero is present with a value of zero.
+- Averages, medians, and peaks are computed over observed days only. Missing days are excluded from both numerator and denominator — never zero-filled, carried forward, or interpolated.
+- Every figure is shown alongside its coverage ("87 of 90 days recorded"), because a statistic over a period with gaps describes the days that were recorded, not the period.
+- The 30-day trailing mean skips missing days inside its window, and is withheld entirely when fewer than half the window's days were observed. Those stretches render as gaps in the line rather than a confident straight segment.
+
 ## Requirements
 
 - Xcode 26.x

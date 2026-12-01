@@ -1,0 +1,50 @@
+//
+//  MovementStyle.swift
+//  GettingSomewhere
+//
+
+import SwiftUI
+import UIKit
+
+extension Color {
+    /// The screen's single accent, reserved for the trailing mean: deep pine on
+    /// white, pale sage on black. Nothing else in the chart is coloured, so the
+    /// line reads as the one thing worth following.
+    static let trailingMean = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.64, green: 0.82, blue: 0.75, alpha: 1)
+            : UIColor(red: 0.07, green: 0.32, blue: 0.28, alpha: 1)
+    })
+
+    /// Individual days sit well behind the trend line in both appearances.
+    static let dailyStep = Color.primary.opacity(0.20)
+    static let dailyStepHighlighted = Color.primary.opacity(0.55)
+}
+
+/// Small uppercase label used above each block of the screen.
+struct SectionLabel: View {
+    let text: String
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    var body: some View {
+        Text(text.uppercased())
+            .font(.caption2.weight(.medium))
+            .tracking(1.3)
+            .foregroundStyle(.secondary)
+    }
+}
+
+extension Int {
+    /// Grouped step count, e.g. "8,412".
+    var stepsFormatted: String {
+        formatted(.number.grouping(.automatic))
+    }
+
+    /// Axis-scale abbreviation, e.g. "8k".
+    var stepsAbbreviated: String {
+        self >= 1_000 ? "\((self / 1_000).formatted())k" : formatted()
+    }
+}
