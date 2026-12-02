@@ -16,9 +16,19 @@ extension Color {
             : UIColor(red: 0.07, green: 0.32, blue: 0.28, alpha: 1)
     })
 
-    /// Individual days sit well behind the trend line in both appearances.
-    static let dailyStep = Color.primary.opacity(0.20)
+    /// Individual days sit well behind the trend line in both appearances. In
+    /// quantity these bars form a mass, so they are kept lighter than a single
+    /// bar would need to be.
+    static let dailyStep = Color.primary.opacity(0.16)
     static let dailyStepHighlighted = Color.primary.opacity(0.55)
+    /// A 3pt legend swatch needs more presence than a 2pt bar to register at all.
+    static let dailyStepSwatch = Color.primary.opacity(0.3)
+
+    /// Gridlines, deliberately neutral: `.quaternary` renders cool blue-grey and
+    /// is the one thing on the screen that falls outside the palette.
+    static let chartGridline = Color.primary.opacity(0.08)
+    /// The zero line carries slightly more weight than the gridlines above it.
+    static let chartBaseline = Color.primary.opacity(0.18)
 }
 
 /// Small uppercase label used above each block of the screen.

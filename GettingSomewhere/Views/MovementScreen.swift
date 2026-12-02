@@ -24,16 +24,18 @@ struct MovementScreen: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 40) {
+                VStack(alignment: .leading, spacing: 24) {
                     periodControl
                     headline
                     chartSection
                     distribution
                     footnote
                 }
-                .padding(.horizontal, 24)
-                .padding(.top, 12)
-                .padding(.bottom, 56)
+                // 16pt matches the leading inset of the navigation bar's large
+                // title, so the whole screen shares one left edge.
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
             }
             .navigationTitle("Movement")
             .task(id: store.period) { await store.load() }
@@ -79,56 +81,63 @@ struct MovementScreen: View {
     // MARK: - Chart
 
     private var chartSection: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 12) {
             readout
             chart
-                .frame(height: 260)
+                .frame(height: 280)
+                // Room for the last date label, which is centred on the final
+                // day and would otherwise run into the edge of the screen.
+                .padding(.trailing, 14)
                 .accessibilityLabel("Daily step counts with a 30-day trailing average")
         }
     }
 
-    /// Legend when nothing is selected, inspected day when something is. Both
-    /// occupy the same space so the chart never shifts underfoot.
+    /// Legend when nothing is selected, inspected day when something is.
+    ///
+    /// Both states are a single line occupying the same slot, so the chart never
+    /// shifts underfoot and no empty row is reserved above the legend.
     @ViewBuilder
     private var readout: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        HStack(spacing: 6) {
             if let selectedDay {
-                SectionLabel(selectedDay.formatted(.dateTime.weekday(.abbreviated).day().month(.wide)))
-                HStack(spacing: 6) {
-                    if let steps = store.steps(on: selectedDay) {
-                        Text("\(steps.stepsFormatted) steps")
-                            .font(.subheadline.monospacedDigit())
-                    } else {
-                        Text("No data recorded")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    if let mean = store.trailingMean(on: selectedDay) {
-                        Text("·")
-                            .foregroundStyle(.tertiary)
-                        Text("\(Int(mean.rounded()).stepsFormatted) average")
-                            .font(.subheadline.monospacedDigit())
-                            .foregroundStyle(Color.trailingMean)
-                    }
+                Text(selectedDay.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
+                    .font(.subheadline.weight(.medium))
+                separator
+                if let steps = store.steps(on: selectedDay) {
+                    Text("\(steps.stepsFormatted) steps")
+                        .font(.subheadline.monospacedDigit())
+                } else {
+                    Text("No data recorded")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                if let mean = store.trailingMean(on: selectedDay) {
+                    separator
+                    Text("\(Int(mean.rounded()).stepsFormatted) average")
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(Color.trailingMean)
                 }
             } else {
-                SectionLabel("Daily steps and 30-day average")
-                HStack(spacing: 14) {
-                    legendItem(label: "Daily") {
-                        RoundedRectangle(cornerRadius: 1)
-                            .fill(Color.dailyStep)
-                            .frame(width: 3, height: 12)
-                    }
-                    legendItem(label: "30-day average") {
-                        Capsule()
-                            .fill(Color.trailingMean)
-                            .frame(width: 14, height: 2)
-                    }
+                // No uppercase label here: it would only repeat the legend.
+                legendItem(label: "Daily steps") {
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(Color.dailyStepSwatch)
+                        .frame(width: 3, height: 12)
                 }
+                legendItem(label: "30-day average") {
+                    Capsule()
+                        .fill(Color.trailingMean)
+                        .frame(width: 16, height: 2.5)
+                }
+                .padding(.leading, 8)
             }
         }
-        .frame(minHeight: 44, alignment: .topLeading)
+        .frame(minHeight: 22, alignment: .bottomLeading)
         .animation(.none, value: selectedDay)
+    }
+
+    private var separator: some View {
+        Text("·").foregroundStyle(.tertiary)
     }
 
     private func legendItem(label: String, @ViewBuilder swatch: () -> some View) -> some View {
@@ -167,7 +176,7 @@ struct MovementScreen: View {
                     series: .value("Segment", index)
                 )
                 .foregroundStyle(Color.trailingMean)
-                .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
+                .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
                 .interpolationMethod(.monotone)
                 .accessibilityHidden(true)
             }
@@ -184,8 +193,18 @@ struct MovementScreen: View {
         }
     }
 
+    /// Grounds the bars, which otherwise float above the date labels.
+    @ChartContentBuilder
+    private var baselineRule: some ChartContent {
+        RuleMark(y: .value("Zero", 0))
+            .foregroundStyle(Color.chartBaseline)
+            .lineStyle(StrokeStyle(lineWidth: 0.5))
+            .zIndex(-2)
+    }
+
     private var chart: some View {
         Chart {
+            baselineRule
             selectionRule
             dailyBars
             trailingMeanLine
@@ -203,13 +222,18 @@ struct MovementScreen: View {
                 }
             }
         }
+        // Labelling the ceiling as well as the floor explains the plot's extent;
+        // an automatic count leaves the top gridline unlabelled and the
+        // headroom above the tallest bar looking arbitrary.
         .chartYAxis {
-            AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { value in
-                AxisGridLine().foregroundStyle(.quaternary)
+            AxisMarks(position: .leading, values: [0, yAxisMaximum / 2, yAxisMaximum]) { value in
+                AxisGridLine().foregroundStyle(Color.chartGridline)
                 AxisValueLabel {
                     if let steps = value.as(Double.self) {
                         Text(Int(steps).stepsAbbreviated)
                             .font(.caption2)
+                            // A gutter between the labels and the plot.
+                            .padding(.trailing, 6)
                     }
                 }
             }
@@ -278,7 +302,7 @@ struct MovementScreen: View {
     // MARK: - Footnote
 
     private var footnote: some View {
-        Text("Days the device recorded nothing appear as gaps and are left out of every figure above. They are not counted as zero steps.")
+        Text("Days with no recorded data appear as gaps, never as zeros.")
             .font(.footnote)
             .foregroundStyle(.tertiary)
             .fixedSize(horizontal: false, vertical: true)
