@@ -31,7 +31,16 @@ extension Color {
     static let chartBaseline = Color.primary.opacity(0.18)
 }
 
-/// Small uppercase label used above each block of the screen.
+extension View {
+    /// Groups a block onto a raised surface above the grouped background.
+    func cardSurface() -> some View {
+        padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 12))
+    }
+}
+
+/// Quiet label naming the figure beneath it.
 struct SectionLabel: View {
     let text: String
 
@@ -40,9 +49,8 @@ struct SectionLabel: View {
     }
 
     var body: some View {
-        Text(text.uppercased())
-            .font(.caption2.weight(.medium))
-            .tracking(1.3)
+        Text(text)
+            .font(.subheadline.weight(.medium))
             .foregroundStyle(.secondary)
     }
 }

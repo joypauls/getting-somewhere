@@ -16,13 +16,6 @@ A native iOS personal health analytics app. It helps people understand **how the
 6. **Zero manual entry.** Features must work from data the device already collects.
 7. **Local-first.** Data stays on device. No accounts, no backend, no telemetry, no third-party SDKs for now.
 
-## Design principles
-
-- Editorial data visualization: generous whitespace, strong typographic hierarchy, restrained palette, few colors with clear meaning.
-- The chart is the interface. Text supports the chart; it does not replace it.
-- Precise labeling: units, time ranges, and what a line actually represents are always legible.
-- Dark mode, Dynamic Type, and VoiceOver chart descriptions are expected, not optional.
-
 ## Engineering principles
 
 - **Native frameworks only.** SwiftUI, Swift Charts, HealthKit, Swift Concurrency, Foundation, Swift Testing. Adding any external dependency requires explicit approval.
@@ -38,22 +31,10 @@ A native iOS personal health analytics app. It helps people understand **how the
 
 This is a product experiment. Prefer the version you can build today and demo tomorrow. Skip error-handling ceremony, settings screens, migration paths, and configurability until a real need appears. Favor working UI over infrastructure.
 
-## Verification
-
-Build and test before declaring work done:
-
-```bash
-xcodebuild -project GettingSomewhere.xcodeproj -scheme GettingSomewhere \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build
-
-xcodebuild -project GettingSomewhere.xcodeproj -scheme GettingSomewhere \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
-```
-
-Environment: Xcode 26.x, iOS 26.2+ deployment target, Swift Testing (not XCTest) for new tests.
-
-New Swift files must be added to the Xcode target. This project uses `objectVersion = 77` (synchronized folder groups), so files placed inside `GettingSomewhere/` are picked up automatically — verify with a build rather than assuming.
-
 ## When unsure
 
 Ask whether the change helps someone understand a long-term trend in their own body. If it instead nudges, rewards, or scores them, it does not belong here.
+
+## Other
+
+Don't use the simulator for every little code change, only when necessary.

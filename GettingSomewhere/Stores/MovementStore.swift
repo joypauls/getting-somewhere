@@ -14,7 +14,16 @@ final class MovementStore {
     /// Length of the overlaid trailing mean, in days.
     static let trailingWindowLength = 30
 
+    /// The period the reader has selected.
     var period: MovementPeriod
+
+    /// The period the loaded data actually covers.
+    ///
+    /// Loading is asynchronous, so for a frame after a tap the selection and
+    /// the data disagree. Everything the chart draws from — the date axis, the
+    /// bar width — reads this instead, so the plot never renders one period's
+    /// observations against another period's axis.
+    private(set) var loadedPeriod: MovementPeriod
 
     private(set) var observations: [DailyStepObservation] = []
     private(set) var trailingMean: [TrailingMeanPoint] = []
@@ -37,12 +46,13 @@ final class MovementStore {
     ) {
         self.source = source
         self.period = period
+        self.loadedPeriod = period
         self.referenceDate = referenceDate
         self.calendar = calendar
     }
 
     var lastDay: Date { calendar.startOfDay(for: referenceDate) }
-    var firstDay: Date { period.startDate(endingOn: lastDay, calendar: calendar) }
+    var firstDay: Date { loadedPeriod.startDate(endingOn: lastDay, calendar: calendar) }
 
     /// Half a day of slack at each end so the outermost bars are not clipped by
     /// the plot edge.
@@ -55,8 +65,11 @@ final class MovementStore {
         isLoading = true
         defer { isLoading = false }
 
-        let firstDay = firstDay
+        // The window comes from the selection, not from `loadedPeriod`, which
+        // still describes the data currently on screen.
+        let period = period
         let lastDay = lastDay
+        let firstDay = period.startDate(endingOn: lastDay, calendar: calendar)
         // Reach back a full window before the visible period so the trailing
         // mean is already established at the left edge of the chart.
         let historyStart = calendar.date(
@@ -81,6 +94,7 @@ final class MovementStore {
             periodDayCount: period.dayCount(endingOn: lastDay, calendar: calendar)
         )
         stepsByDay = Dictionary(observations.map { ($0.date, $0.steps) }, uniquingKeysWith: { _, latest in latest })
+        loadedPeriod = period
     }
 
     // MARK: - Chart selection

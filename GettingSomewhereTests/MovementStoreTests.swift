@@ -128,6 +128,25 @@ struct MovementStoreTests {
         #expect(store.summary?.periodDayCount == 90)
     }
 
+    @Test func chartWindowHoldsUntilTheNewPeriodHasLoaded() async throws {
+        // Selecting a period must not move the axis before the matching data
+        // arrives, or the chart briefly draws one period against another's
+        // date range.
+        let store = store(source: steppedSource(), period: .thirtyDays)
+        await store.load()
+        let windowBefore = store.firstDay
+
+        store.period = .ninetyDays
+        #expect(store.loadedPeriod == .thirtyDays)
+        #expect(store.firstDay == windowBefore)
+        #expect(store.observations.count == 30)
+
+        await store.load()
+        #expect(store.loadedPeriod == .ninetyDays)
+        #expect(store.firstDay < windowBefore)
+        #expect(store.observations.count == 90)
+    }
+
     @Test func emptySourceLeavesNoSummaryRatherThanZeroes() async throws {
         let store = store(source: FixedStepDataSource(observations: []))
         await store.load()

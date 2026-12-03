@@ -12,6 +12,7 @@ struct MovementScreen: View {
     /// Raw x position from the chart, before it is snapped to a day.
     @State private var selection: Date?
     @ScaledMetric(relativeTo: .largeTitle) private var headlineSize: Double = 54
+    @Namespace private var periodNamespace
 
     init(store: MovementStore) {
         _store = State(initialValue: store)
@@ -24,19 +25,19 @@ struct MovementScreen: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 16) {
                     periodControl
-                    headline
-                    chartSection
-                    distribution
+                    overviewCard
+                    distributionCard
                     footnote
                 }
                 // 16pt matches the leading inset of the navigation bar's large
                 // title, so the whole screen shares one left edge.
                 .padding(.horizontal, 16)
-                .padding(.top, 8)
+                .padding(.top, 4)
                 .padding(.bottom, 24)
             }
+            .background(Color(.systemGroupedBackground))
             .navigationTitle("Movement")
             .task(id: store.period) { await store.load() }
             .onChange(of: store.period) { selection = nil }
@@ -45,17 +46,60 @@ struct MovementScreen: View {
 
     // MARK: - Period
 
+    /// Typographic tabs rather than a segmented control: the stock control is a
+    /// heavy grey slab directly beneath the title, and it reads as a form field
+    /// rather than as a dimension of the analysis. The underline is neutral so
+    /// the accent keeps meaning one thing — the trend line.
     private var periodControl: some View {
-        Picker("Period", selection: $store.period) {
+        HStack(spacing: 22) {
             ForEach(MovementPeriod.allCases) { period in
-                Text(period.label).tag(period)
+                let isSelected = period == store.period
+                Button {
+                    // Deliberately unanimated: an animated transaction here
+                    // reaches the chart too, and Swift Charts responds by
+                    // morphing one period's bars into another's.
+                    store.period = period
+                } label: {
+                    Text(period.label)
+                        .font(.subheadline.weight(isSelected ? .semibold : .regular))
+                        .foregroundStyle(isSelected ? Color.primary : Color.secondary)
+                        // The rule is an overlay rather than a stacked sibling:
+                        // a Capsule has no intrinsic width, so as a sibling it
+                        // stretches and drags the whole row apart.
+                        .padding(.bottom, 6)
+                        .overlay(alignment: .bottom) {
+                            if isSelected {
+                                Capsule()
+                                    .fill(Color.primary)
+                                    .frame(height: 1.5)
+                                    .matchedGeometryEffect(id: "selectedPeriod", in: periodNamespace)
+                            }
+                        }
+                        // Outside the overlay, so the tap target can reach 44pt
+                        // without pushing the rule away from its label.
+                        .padding(.vertical, 9)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(period.title)
+                .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             }
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
+        // Scoped to the selector, so only the rule slides.
+        .animation(.snappy(duration: 0.25), value: store.period)
     }
 
     // MARK: - Headline
+
+    /// The period's figure and its chart belong together: both describe the
+    /// same window, so they share one surface.
+    private var overviewCard: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            headline
+            chartSection
+        }
+        .cardSurface()
+    }
 
     private var headline: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -66,16 +110,16 @@ struct MovementScreen: View {
                 .contentTransition(.numericText())
                 .animation(.default, value: store.summary?.average)
             Text(coverageDescription)
-                .font(.subheadline)
+                .font(.footnote)
                 .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
     }
 
     private var coverageDescription: String {
-        guard let summary = store.summary else { return store.period.title }
+        guard let summary = store.summary else { return store.loadedPeriod.title }
         let coverage = "\(summary.observedDayCount) of \(summary.periodDayCount) days recorded"
-        return "\(store.period.title) · \(coverage)"
+        return "\(store.loadedPeriod.title) · \(coverage)"
     }
 
     // MARK: - Chart
@@ -86,8 +130,8 @@ struct MovementScreen: View {
             chart
                 .frame(height: 280)
                 // Room for the last date label, which is centred on the final
-                // day and would otherwise run into the edge of the screen.
-                .padding(.trailing, 14)
+                // day and would otherwise run into the edge of the card.
+                .padding(.trailing, 6)
                 .accessibilityLabel("Daily step counts with a 30-day trailing average")
         }
     }
@@ -183,6 +227,21 @@ struct MovementScreen: View {
         }
     }
 
+    /// Marks where the trend stands today, so the line reads as a position and
+    /// not just a shape.
+    @ChartContentBuilder
+    private var trendEndpoint: some ChartContent {
+        if let last = store.trailingMeanSegments.last?.last {
+            PointMark(
+                x: .value("Day", last.date),
+                y: .value("30-day average", last.value)
+            )
+            .foregroundStyle(Color.trailingMean)
+            .symbolSize(42)
+            .accessibilityHidden(true)
+        }
+    }
+
     @ChartContentBuilder
     private var selectionRule: some ChartContent {
         if let selectedDay {
@@ -208,16 +267,18 @@ struct MovementScreen: View {
             selectionRule
             dailyBars
             trailingMeanLine
+            trendEndpoint
         }
         .chartXSelection(value: $selection)
         .chartXScale(domain: store.plotXDomain)
-        .chartYScale(domain: 0...yAxisMaximum)
+        .chartYScale(domain: 0...yAxisTop)
         .chartXAxis {
             AxisMarks(preset: .aligned, values: .automatic(desiredCount: 4)) { value in
                 AxisValueLabel {
                     if let date = value.as(Date.self) {
-                        Text(date, format: store.period.axisLabelFormat)
+                        Text(date, format: store.loadedPeriod.axisLabelFormat)
                             .font(.caption2)
+                            .foregroundStyle(.secondary)
                     }
                 }
             }
@@ -226,12 +287,14 @@ struct MovementScreen: View {
         // an automatic count leaves the top gridline unlabelled and the
         // headroom above the tallest bar looking arbitrary.
         .chartYAxis {
-            AxisMarks(position: .leading, values: [0, yAxisMaximum / 2, yAxisMaximum]) { value in
+            AxisMarks(position: .leading, values: yAxisValues) { value in
                 AxisGridLine().foregroundStyle(Color.chartGridline)
                 AxisValueLabel {
                     if let steps = value.as(Double.self) {
                         Text(Int(steps).stepsAbbreviated)
                             .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
                             // A gutter between the labels and the plot.
                             .padding(.trailing, 6)
                     }
@@ -244,7 +307,7 @@ struct MovementScreen: View {
     /// the whole slot, which turns 90 bars into one solid block; these widths
     /// keep a hairline of space between days for as long as that is possible.
     private var barWidth: MarkDimension {
-        switch store.period {
+        switch store.loadedPeriod {
         case .thirtyDays: .fixed(7)
         case .ninetyDays: .fixed(2.5)
         case .sixMonths: .fixed(1.4)
@@ -252,50 +315,56 @@ struct MovementScreen: View {
         }
     }
 
-    /// Rounded up to the next 2,000 so the gridlines land on readable numbers.
-    private var yAxisMaximum: Double {
-        let observed = store.observations.map(\.steps).max() ?? 0
-        let step = 2_000.0
-        return max(step, (Double(observed) / step).rounded(.up) * step)
+    /// A ceiling just clear of the tallest bar, on a round thousand.
+    private var yAxisTop: Double {
+        let observed = Double(store.observations.map(\.steps).max() ?? 0)
+        return max(1_000, (observed * 1.05 / 1_000).rounded(.up) * 1_000)
+    }
+
+    /// Gridlines on round thousands, at most four intervals.
+    ///
+    /// Halving a data-driven ceiling produces arbitrary labels (0 / 7k / 14k).
+    /// Choosing the step independently keeps them readable, and letting the
+    /// lines stop below the ceiling avoids a band of dead space at the top.
+    private var yAxisValues: [Double] {
+        let top = yAxisTop
+        let step = [1_000.0, 2_000, 5_000, 10_000].first { top / $0 <= 4 } ?? 10_000
+        return Array(stride(from: 0, through: top, by: step))
     }
 
     // MARK: - Distribution
 
-    private var distribution: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionLabel("Distribution")
-            VStack(spacing: 0) {
-                Divider()
-                statRow(
-                    label: "Median day",
-                    value: store.summary.map { Int($0.median.rounded()).stepsFormatted } ?? "—"
-                )
-                Divider()
-                statRow(
-                    label: "Highest day",
-                    value: store.summary.map { $0.peak.steps.stepsFormatted } ?? "—",
-                    detail: store.summary?.peak.date.formatted(.dateTime.day().month(.abbreviated))
-                )
-                Divider()
-            }
+    /// A pair of figures rather than a list of rows: two numbers side by side
+    /// read as analysis, where stacked label-and-value rows read as settings.
+    private var distributionCard: some View {
+        HStack(alignment: .top, spacing: 16) {
+            statColumn(
+                label: "Median day",
+                value: store.summary.map { Int($0.median.rounded()).stepsFormatted } ?? "—",
+                detail: "steps"
+            )
+            statColumn(
+                label: "Highest day",
+                value: store.summary.map { $0.peak.steps.stepsFormatted } ?? "—",
+                detail: store.summary?.peak.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+            )
         }
+        .cardSurface()
     }
 
-    private func statRow(label: String, value: String, detail: String? = nil) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(label)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 16)
+    private func statColumn(label: String, value: String, detail: String?) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            SectionLabel(label)
+            Text(value)
+                .font(.system(.title2, weight: .regular))
+                .monospacedDigit()
             if let detail {
                 Text(detail)
                     .font(.footnote)
                     .foregroundStyle(.tertiary)
             }
-            Text(value)
-                .font(.subheadline.monospacedDigit())
         }
-        .padding(.vertical, 13)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 
