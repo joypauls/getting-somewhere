@@ -26,6 +26,9 @@ final class MovementStore {
     private(set) var loadedPeriod: MovementPeriod
 
     private(set) var observations: [DailyStepObservation] = []
+    /// `observations` as plottable points, prepared once rather than on every
+    /// pass through `body`.
+    private(set) var dailyValues: [DatedValue] = []
     private(set) var trailingMean: [TrailingMeanPoint] = []
     /// `trailingMean` split into runs of consecutive days that have a value.
     private(set) var trailingMeanSegments: [[DatedValue]] = []
@@ -61,6 +64,11 @@ final class MovementStore {
         return firstDay.addingTimeInterval(-padding)...lastDay.addingTimeInterval(padding)
     }
 
+    /// Step counts read in thousands, so the value axis stops and rules on them.
+    var valueScale: ChartScale {
+        ChartScale(maximumValue: Double(observations.map(\.steps).max() ?? 0), unit: 1_000)
+    }
+
     func load() async {
         isLoading = true
         defer { isLoading = false }
@@ -81,6 +89,7 @@ final class MovementStore {
         let history = (try? await source.dailyStepObservations(from: historyStart, through: lastDay)) ?? []
 
         observations = history.filter { $0.date >= firstDay }.chronological
+        dailyValues = observations.map { DatedValue(date: $0.date, value: Double($0.steps)) }
         trailingMean = StepStatistics.trailingMeanSeries(
             for: history,
             windowLength: Self.trailingWindowLength,

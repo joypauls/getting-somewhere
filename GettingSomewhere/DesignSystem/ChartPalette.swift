@@ -1,5 +1,5 @@
 //
-//  MovementStyle.swift
+//  ChartPalette.swift
 //  GettingSomewhere
 //
 
@@ -7,8 +7,8 @@ import SwiftUI
 import UIKit
 
 extension Color {
-    /// The screen's single accent, reserved for the trailing mean: deep pine on
-    /// white, pale sage on black. Nothing else in the chart is coloured, so the
+    /// The charts' single accent, reserved for the trailing mean: deep pine on
+    /// white, pale sage on black. Nothing else in a chart is coloured, so the
     /// line reads as the one thing worth following.
     static let trailingMean = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
@@ -29,40 +29,4 @@ extension Color {
     static let chartGridline = Color.primary.opacity(0.08)
     /// The zero line carries slightly more weight than the gridlines above it.
     static let chartBaseline = Color.primary.opacity(0.18)
-}
-
-extension View {
-    /// Groups a block onto a raised surface above the grouped background.
-    func cardSurface() -> some View {
-        padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 12))
-    }
-}
-
-/// Quiet label naming the figure beneath it.
-struct SectionLabel: View {
-    let text: String
-
-    init(_ text: String) {
-        self.text = text
-    }
-
-    var body: some View {
-        Text(text)
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(.secondary)
-    }
-}
-
-extension Int {
-    /// Grouped step count, e.g. "8,412".
-    var stepsFormatted: String {
-        formatted(.number.grouping(.automatic))
-    }
-
-    /// Axis-scale abbreviation, e.g. "8k".
-    var stepsAbbreviated: String {
-        self >= 1_000 ? "\((self / 1_000).formatted())k" : formatted()
-    }
 }

@@ -176,6 +176,30 @@ struct MovementStoreTests {
         #expect(store.steps(on: store.day(containing: afternoon)) == 5_000)
     }
 
+    @Test func plottablePointsMirrorTheObservations() async throws {
+        let store = store(source: steppedSource())
+        await store.load()
+
+        #expect(store.dailyValues.count == store.observations.count)
+        #expect(store.dailyValues.map(\.date) == store.observations.map(\.date))
+        #expect(store.dailyValues.allSatisfy { $0.value == 5_000 })
+    }
+
+    @Test func valueAxisClearsTheTallestBar() async throws {
+        let store = store(source: steppedSource())
+        await store.load()
+
+        #expect(store.valueScale.top == 6_000)
+        #expect(store.valueScale.top > 5_000)
+    }
+
+    @Test func valueAxisStillExistsWithNothingToPlot() async throws {
+        let store = store(source: FixedStepDataSource(observations: []))
+        await store.load()
+
+        #expect(store.valueScale.top == 1_000)
+    }
+
     @Test func syntheticSourceFillsTheScreen() async throws {
         let store = store(source: SyntheticStepDataSource(endingOn: referenceDate, calendar: calendar), period: .oneYear)
         await store.load()

@@ -11,7 +11,7 @@ import SwiftUI
 struct GettingSomewhereApp: App {
     var body: some Scene {
         WindowGroup {
-            MovementScreen(store: MovementStore(source: SyntheticStepDataSource()))
+            RootView(dependencies: .live)
         }
     }
 }

@@ -8,6 +8,8 @@ Most health apps ask whether you hit your number today. This one asks a differen
 
 Early prototype. The current focus is a single metric — **daily step count** — used to establish the data pipeline, the analytics vocabulary, and the visual language. This is a product experiment, not a production application.
 
+Three tabs: **Overview** (where each measured metric stands), **Explore** (the catalogue, including the metrics not measured yet), and **Settings** (data source and privacy). Movement is the only metric with anything behind it.
+
 ## Principles
 
 - **Local-first and privacy-conscious.** Health data stays on device. No accounts, no backend, no analytics SDKs.
@@ -41,20 +43,39 @@ Or from the command line:
 ```bash
 xcodebuild -project GettingSomewhere.xcodeproj \
   -scheme GettingSomewhere \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+  -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2' \
   build
 ```
 
-Run tests:
+Run the analytical tests:
 
 ```bash
 xcodebuild -project GettingSomewhere.xcodeproj \
   -scheme GettingSomewhere \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
-  test
+  -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2' \
+  -only-testing:GettingSomewhereTests test
 ```
 
-HealthKit is not wired up yet; the prototype is intended to run against generated sample data in the simulator.
+Drop `-only-testing:` to include the UI tests. Pass an explicit `OS=` in the destination; a bare
+device name no longer resolves against installed runtimes. Substitute whatever
+`xcrun simctl list devices available` reports.
+
+HealthKit is not wired up yet; the prototype runs against a reproducible two-year generated
+history. `HealthKitStepDataSource` reserves the place the real source will take.
+
+## Layout
+
+```
+GettingSomewhere/
+  App/              Composition root, tab shell, navigation vocabulary
+  Features/         Overview, Movement, Explore, Settings
+  Domain/           Value types and pure analytical functions
+  Data/             Observation sources behind a protocol
+  DesignSystem/     Palette, surfaces, formatting, shared chart
+  PreviewSupport/   DEBUG-only fixtures for #Preview
+```
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the reasoning.
 
 ## Roadmap sketch
 
@@ -64,5 +85,5 @@ HealthKit is not wired up yet; the prototype is intended to run against generate
 
 ## Documentation
 
-- [ARCHITECTURE.md](ARCHITECTURE.md) — proposed structure and data flow
+- [ARCHITECTURE.md](ARCHITECTURE.md) — structure, data flow, and the decisions behind them
 - [AGENTS.md](AGENTS.md) — product and engineering principles for contributors and coding agents
