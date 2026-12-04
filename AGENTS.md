@@ -48,6 +48,10 @@ disk is the whole change; never hand-edit `project.pbxproj`.
   `let store: SomeStore`; `@Observable` tracks reads during `body`, so no property wrapper is
   needed to observe. Use `Bindable(store).property` where a binding is required. Never use
   `State(initialValue:)` in a `View.init` to accept an injected object.
+- **Surfaces.** Content screens are a `ScrollView` of `cardSurface()` / `CardSection` cards with
+  `.screenInsets()`. Screens made of *controls* — Settings, and anything with toggles, pickers,
+  or text fields — use `Form`, which handles Dynamic Type row metrics, keyboard avoidance, and
+  system restyles that hand-built cards would not. Do not rebuild a form out of cards.
 - **Formatting.** Use `FormatStyle` (`value.formatted(.stepCount)`), not `String`-returning
   extensions on `Int` or `Double`.
 - **Charts.** Shared marks, scales, and legends live in `DesignSystem/DailyTrendChart.swift` and

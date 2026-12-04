@@ -5,39 +5,39 @@
 
 import SwiftUI
 
-/// What the data is and where it stays. No preferences yet, because there is
-/// nothing to prefer.
+/// What the data is and where it stays.
+///
+/// The one screen built from `Form` rather than from the app's own cards.
+/// Controls belong in a form: it is where toggles, pickers, and keyboard
+/// avoidance behave correctly without being rebuilt, where row metrics adapt to
+/// Dynamic Type and to iPad width, and where the next system restyle arrives
+/// for free. Readers also expect settings to look like settings.
 struct SettingsScreen: View {
     private var version: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                CardSection(title: "Data source") {
-                    LabeledContent("Current", value: "Generated sample history")
-                    Divider()
-                    LabeledContent("Apple Health", value: "Not connected")
-                    Text("Readings come from a reproducible two-year sample series while HealthKit integration is in progress.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-
-                CardSection(title: "Privacy") {
-                    Text("Health data stays on this device. There are no accounts, no servers, and nothing is collected about how you use the app.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                CardSection(title: "About") {
-                    LabeledContent("Version", value: version)
-                }
+        Form {
+            Section {
+                LabeledContent("Current", value: "Generated sample history")
+                LabeledContent("Apple Health", value: "Not connected")
+            } header: {
+                Text("Data source")
+            } footer: {
+                Text("Readings come from a reproducible two-year sample series while HealthKit integration is in progress.")
             }
-            .screenInsets()
+
+            Section("Privacy") {
+                Text("Health data stays on this device. There are no accounts, no servers, and nothing is collected about how you use the app.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section("About") {
+                LabeledContent("Version", value: version)
+            }
         }
-        .background(Color(.systemGroupedBackground))
         .navigationTitle("Settings")
     }
 }
