@@ -13,25 +13,31 @@ struct SettingsScreen: View {
     }
 
     var body: some View {
-        Form {
-            Section("Data source") {
-                LabeledContent("Current", value: "Generated sample history")
-                LabeledContent("Apple Health", value: "Not connected")
-                Text("Readings come from a reproducible two-year sample series while HealthKit integration is in progress.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                CardSection(title: "Data source") {
+                    LabeledContent("Current", value: "Generated sample history")
+                    Divider()
+                    LabeledContent("Apple Health", value: "Not connected")
+                    Text("Readings come from a reproducible two-year sample series while HealthKit integration is in progress.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
 
-            Section("Privacy") {
-                Text("Health data stays on this device. There are no accounts, no servers, and nothing is collected about how you use the app.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
+                CardSection(title: "Privacy") {
+                    Text("Health data stays on this device. There are no accounts, no servers, and nothing is collected about how you use the app.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
 
-            Section("About") {
-                LabeledContent("Version", value: version)
+                CardSection(title: "About") {
+                    LabeledContent("Version", value: version)
+                }
             }
+            .screenInsets()
         }
+        .background(Color(.systemGroupedBackground))
         .navigationTitle("Settings")
     }
 }

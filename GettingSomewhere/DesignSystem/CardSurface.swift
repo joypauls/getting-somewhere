@@ -37,6 +37,25 @@ struct SectionLabel: View {
     }
 }
 
+/// A card with a quiet heading, for screens built from grouped rows rather
+/// than from figures.
+///
+/// `List` and `Form` would be the obvious containers, but they impose their own
+/// insets and corner radius, and the app's cards are its own. This keeps every
+/// surface in the app identical.
+struct CardSection<Content: View>: View {
+    var title: String?
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let title { SectionLabel(title) }
+            content
+        }
+        .cardSurface()
+    }
+}
+
 /// A labelled figure with an optional qualifier beneath it.
 ///
 /// Columns rather than rows: two numbers side by side read as analysis, where

@@ -34,7 +34,7 @@ nonisolated enum Metric: String, CaseIterable, Identifiable, Sendable {
     /// metrics say nothing rather than repeating the section that holds them.
     var subtitle: String? {
         switch self {
-        case .movement: "Daily steps, baselines, and trend"
+//        case .movement: "Daily steps, baselines, and trend"
         default: nil
         }
     }
